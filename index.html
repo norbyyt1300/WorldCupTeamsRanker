@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2026 Men's FIFA World Cup Team Ranking</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 850px;
+      margin: 30px auto;
+      padding: 0 16px;
+      background: #f7f7f7;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .name-section {
+      margin-bottom: 20px;
+    }
+
+    .name-section label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    .name-section input {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    .team-list {
+      list-style: none;
+      padding: 0;
+      margin: 20px 0;
+    }
+
+    .team {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .team.dragging {
+      opacity: 0.5;
+    }
+
+    .rank {
+      font-weight: bold;
+      width: 40px;
+      color: #555;
+      flex-shrink: 0;
+    }
+
+    textarea {
+      width: 100%;
+      height: 300px;
+      margin-top: 20px;
+      padding: 12px;
+      font-family: monospace;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+
+    button {
+      display: block;
+      margin: 12px auto 40px;
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #111;
+      color: white;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Rank the 2026 Men's FIFA World Cup Teams</h1>
+
+  <div class="name-section">
+    <label for="userName">Your Name</label>
+    <input
+      type="text"
+      id="userName"
+      placeholder="Enter your name"
+    >
+  </div>
+
+  <ol id="teamList" class="team-list"></ol>
+
+  <textarea
+    id="plainTextList"
+    readonly
+    placeholder="Your rankings will appear here..."
+  ></textarea>
+
+  <button id="copyButton">Copy Text List</button>
+
+  <script>
+    const teams = [
+      "Algeria",
+      "Argentina",
+      "Australia",
+      "Austria",
+      "Belgium",
+      "Brazil",
+      "Cabo Verde",
+      "Canada",
+      "Colombia",
+      "Croatia",
+      "Curaçao",
+      "Czechia",
+      "DR Congo",
+      "Ecuador",
+      "Egypt",
+      "England",
+      "France",
+      "Germany",
+      "Ghana",
+      "Haiti",
+      "Iran",
+      "Iraq",
+      "Ivory Coast (Côte d'Ivoire)",
+      "Japan",
+      "Jordan",
+      "Mexico",
+      "Morocco",
+      "Netherlands",
+      "New Zealand",
+      "Norway",
+      "Panama",
+      "Paraguay",
+      "Portugal",
+      "Qatar",
+      "Saudi Arabia",
+      "Scotland",
+      "Senegal",
+      "Slovakia",
+      "South Africa",
+      "South Korea",
+      "Spain",
+      "Sweden",
+      "Switzerland",
+      "Tunisia",
+      "Türkiye",
+      "United States",
+      "Uruguay",
+      "Uzbekistan"
+    ];
+
+    const teamList = document.getElementById("teamList");
+    const plainTextList = document.getElementById("plainTextList");
+    const copyButton = document.getElementById("copyButton");
+    const userName = document.getElementById("userName");
+
+    function renderTeams() {
+      teamList.innerHTML = "";
+
+      teams.forEach((team, index) => {
+        const li = document.createElement("li");
+        li.className = "team";
+        li.draggable = true;
+
+        li.innerHTML = `
+          <span class="rank">${index + 1}.</span>
+          <span>${team}</span>
+        `;
+
+        teamList.appendChild(li);
+      });
+
+      addDragEvents();
+      updatePlainText();
+    }
+
+    function updatePlainText() {
+      const name = userName.value.trim();
+
+      let output = "";
+
+      if (name) {
+        output += "Participant: " + name + "\n\n";
+      }
+
+      output += teams
+        .map((team, index) => `${index + 1}. ${team}`)
+        .join("\n");
+
+      plainTextList.value = output;
+    }
+
+    function addDragEvents() {
+      const items = document.querySelectorAll(".team");
+
+      items.forEach(item => {
+        item.addEventListener("dragstart", () => {
+          item.classList.add("dragging");
+        });
+
+        item.addEventListener("dragend", () => {
+          item.classList.remove("dragging");
+          syncTeamsFromDOM();
+        });
+      });
+    }
+
+    teamList.addEventListener("dragover", e => {
+      e.preventDefault();
+
+      const dragging = document.querySelector(".dragging");
+      if (!dragging) return;
+
+      const afterElement = getDragAfterElement(teamList, e.clientY);
+
+      if (afterElement == null) {
+        teamList.appendChild(dragging);
+      } else {
+        teamList.insertBefore(dragging, afterElement);
+      }
+    });
+
+    function getDragAfterElement(container, y) {
+      const draggableElements = [
+        ...container.querySelectorAll(".team:not(.dragging)")
+      ];
+
+      return draggableElements.reduce(
+        (closest, child) => {
+          const box = child.getBoundingClientRect();
+          const offset = y - box.top - box.height / 2;
+
+          if (offset < 0 && offset > closest.offset) {
+            return { offset, element: child };
+          }
+
+          return closest;
+        },
+        { offset: Number.NEGATIVE_INFINITY }
+      ).element;
+    }
+
+    function syncTeamsFromDOM() {
+      const newOrder = [...teamList.querySelectorAll(".team")]
+        .map(item => item.querySelector("span:last-child").textContent);
+
+      teams.length = 0;
+      teams.push(...newOrder);
+
+      renderTeams();
+    }
+
+    userName.addEventListener("input", updatePlainText);
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(plainTextList.value);
+
+        const originalText = copyButton.textContent;
+        copyButton.textContent = "Copied!";
+
+        setTimeout(() => {
+          copyButton.textContent = originalText;
+        }, 1500);
+
+      } catch (err) {
+        plainTextList.select();
+        document.execCommand("copy");
+      }
+    });
+
+    renderTeams();
+  </script>
+
+</body>
+</html>
